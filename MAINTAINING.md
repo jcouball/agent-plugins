@@ -47,35 +47,23 @@ package that wants more. CI pins its version in `ci.yml`.
 The install puts commitlint and markdownlint in place and points git at the
 hooks in `.husky`, so it has to run once per clone or the hooks do nothing.
 
-actionlint is a Go binary, not an npm package. `npm run lint:actions` downloads
-the pinned release from GitHub, checks it against a checksum recorded in the
-script, runs it, and deletes it. A copy already on `PATH` is used instead when
-it reports the pinned version, so an actionlint you installed yourself — from
-Homebrew, `go install`, or the release page — skips the download entirely.
+`npm run lint:actions`, which `npm run ci` includes, needs two tools that are
+not npm packages. It fails when either is missing.
 
-Nothing is kept between runs. A cache would have to be keyed by version and
-platform both and populated without two runs racing to fill it, and it would
-buy nothing here: CI deletes `node_modules` before every job, and a maintainer
-with actionlint installed never reads it.
+- [arbitre](https://github.com/jdx/arbitre) lints the workflows. Install it with
+  `pipx install arbitre`, `uv tool install arbitre`, or
+  `mise use -g github:jdx/arbitre`. On macOS, Homebrew also has it:
+  `brew tap jdx/arbitre https://github.com/jdx/arbitre`, then
+  `brew install --cask jdx/arbitre/arbitre`. The
+  [install docs](https://arbitre.jdx.dev/install) list the other ways.
+- shellcheck checks the shell inside `run:` steps, which arbitre hands to it.
+  Upstream lists packages for macOS, Linux, and Windows at
+  <https://github.com/koalaman/shellcheck#installing>.
 
-The download covers macOS and Linux on x64 and arm64. Anywhere else — Windows,
-or a 32-bit or armv6 Linux — the check names the build it wanted and stops;
-install actionlint yourself and put it on `PATH`. Supporting one of those means
-adding its checksum, and for Windows a zip to unpack rather than a tarball.
-
-actionlint lints the shell inside `run:` steps by handing it to shellcheck,
-but only when shellcheck is on `PATH`. The Ubuntu runners have it, so a
-machine without it checks less than CI does; the check says so when it is
-missing. Installing shellcheck closes the gap; upstream lists packages for
-macOS, Linux, and Windows at
-<https://github.com/koalaman/shellcheck#installing>. The same applies to
-pyflakes and `shell: python` steps, which no workflow here uses — except that
-the pyflakes notice needs a POSIX shell and so never appears on Windows. The
-shellcheck notice does.
-
-Bumping the version means editing both the version and the checksums
-at the top of `scripts/check-actions.mjs`; the values come from
-`actionlint_<version>_checksums.txt` in the release.
+CI installs the newest arbitre and uses the runner's shellcheck, so a local run
+can disagree with CI when the versions differ. The rules arbitre applies are set
+in `.github/arbitre.yaml`. The script turns off pyflakes, which checks
+`shell: python` steps, because no workflow here has one.
 
 ## Making a change
 
@@ -249,7 +237,7 @@ Six checks, each runnable on its own:
   link, never inside one. Escape the `]` when the brackets are meant as text.
   One shape is not caught: `[text]` with `(url)` on the next line of a block
   quote, where the `>` marker sits between them.
-- `npm run lint:actions` runs actionlint over `.github/workflows/`, which
+- `npm run lint:actions` runs arbitre over `.github/workflows/`, which
   catches broken expressions, undefined contexts, bad `runs-on` labels, and
   wrong action inputs before a push finds them.
 - `npm run lint:markdown` runs markdownlint-cli2 over every markdown file.
@@ -261,9 +249,10 @@ Six checks, each runnable on its own:
 
 CI runs the same checks in two jobs, `Lint and Validate` and
 `Verify Conventional Commits`. A third job, `Lint and Validate (macOS)`, runs the
-steps of the first on macOS, where a pipe write is asynchronous and a script that
-exits right after printing can lose output still queued, which no test can catch on
-Linux. The branch ruleset does not require that job yet.
+steps of the first, except the workflow lint, on macOS, where a pipe write is
+asynchronous and a script that exits right after printing can lose output still
+queued, which no test can catch on Linux. The branch ruleset does not require that
+job yet.
 
 The link check copies three things from GitHub's rendering: the anchor each
 case expects, the HTML elements GitHub's sanitizer keeps, and the link schemes
