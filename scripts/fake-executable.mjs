@@ -4,10 +4,10 @@
 // Each body is the shell the executable runs.
 //
 // The directory sits under node_modules rather than the system temp directory,
-// as check-actions.mjs does for its binary, because /tmp is mounted noexec on
-// some hosts. A fake that cannot execute is skipped by command lookup, which
-// carries on down PATH to the real tool, so a test meant to be isolated would
-// fetch origin, refresh installed plugins, or call GitHub.
+// because /tmp is mounted noexec on some hosts. A fake that cannot execute is
+// skipped by command lookup, which carries on down PATH to the real tool, so a
+// test meant to be isolated would fetch origin, refresh installed plugins, or
+// call GitHub.
 
 import { accessSync, chmodSync, constants, mkdirSync, mkdtempSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { delimiter, dirname, join, resolve } from 'node:path'

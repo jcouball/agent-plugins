@@ -17,13 +17,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The same steps as the Linux job below, on macOS, where most people who use
-  # these scripts run them. A pipe write is asynchronous there, so a script that
-  # exits right after printing can lose output still queued, which no test can
-  # catch on Linux. lint:actions also checks the pinned macOS actionlint
-  # download against its checksum for real. It is a separate job and not a
-  # matrix leg of the lint job, so the name of the check the branch ruleset
-  # requires does not change.
+  # The same steps as the Linux job below, except the workflow lint, on macOS,
+  # where most people who use these scripts run them. A pipe write is
+  # asynchronous there, so a script that exits right after printing can lose
+  # output still queued, which no test can catch on Linux. The workflow lint
+  # would find nothing here that it does not find on Linux, and the macOS runner
+  # has no shellcheck. This is a separate job and not a matrix leg of the lint
+  # job, so the name of the check the branch ruleset requires does not change.
   lint-macos:
     name: Lint and Validate (macOS)
 
@@ -50,9 +50,6 @@ jobs:
 
       - name: Check markdown links
         run: npm run lint:links
-
-      - name: Lint GitHub Actions workflows
-        run: npm run lint:actions
 
       - name: Lint markdown
         run: npm run lint:markdown
@@ -83,6 +80,14 @@ jobs:
 
       - name: Check markdown links
         run: npm run lint:links
+
+      # The runner has pipx, and shellcheck, which arbitre uses to lint the shell
+      # in `run:` steps. No version is named, which installs the newest release. A
+      # release that adds a check can fail this job until the workflow it flagged
+      # is fixed. To unblock an unrelated pull request, name the last good version
+      # here (arbitre==<version>) and open an issue to remove the pin.
+      - name: Install arbitre
+        run: pipx install arbitre
 
       - name: Lint GitHub Actions workflows
         run: npm run lint:actions
